@@ -133,6 +133,20 @@ class FFmpegRun:
             raise FFmpegFailed(_friendly(log), log)
 
 
+_WONT_START = (
+    "error while opening encoder",  # ffmpeg 5-7, any encoder
+    "could not open encoder",
+    "cannot create compression session",  # Apple VideoToolbox
+    "openencodesessionex failed",  # NVIDIA NVENC
+)
+
+
+def encoder_wont_start(log: str) -> bool:
+    """ffmpeg stopped because an encoder refused to start (before any picture was made)."""
+    low = log.lower()
+    return any(m in low for m in _WONT_START)
+
+
 def _friendly(log: str) -> str:
     """Best one-line explanation from ffmpeg's log."""
     lines = [ln for ln in log.splitlines() if ln.strip()]
@@ -143,12 +157,21 @@ def _friendly(log: str) -> str:
         return "Listo isn't allowed to write to that folder."
     if "could not find tag for codec" in low or "not currently supported in container" in low:
         return "That video or audio codec can't go in this container — try ProRes or H.264 instead of Rewrap."
-    if "channel layout" in low:
+    # Only a real refusal: every mono camera track also prints a harmless "Guessed Channel Layout".
+    if any(
+        "channel layout" in ln.lower() and ("not supported" in ln.lower() or "unsupported" in ln.lower())
+        for ln in lines
+    ):
         return "This file's audio channel layout isn't supported by that format."
     if "only supported in" in low:
         return [ln.strip() for ln in lines if "only supported in" in ln.lower()][-1]
     if "dimensions" in low and ("too small" in low or "not supported" in low or "invalid" in low):
         return "The video size isn't supported by that format."
+    stuck = [ln for ln in lines if encoder_wont_start(ln)]
+    if stuck:
+        if "aost#" in stuck[-1].lower():
+            return "The audio encoder wouldn't start with these settings."
+        return "The video encoder wouldn't start with these settings. It may not take a picture this size."
     if "invalid data found" in low:
         return "This file looks damaged or isn't a format ffmpeg understands."
     for ln in reversed(lines):

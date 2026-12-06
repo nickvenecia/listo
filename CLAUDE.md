@@ -18,6 +18,9 @@ The owner is a filmmaker (director/DP/editor/colorist), not a full-time develope
 listo/
   core/            Converting. No Qt imports.
     engine.py      Conversion: one file start→finish (plan path, temp file, run, rename, copy dates, verify)
+                   A hardware encoder that won't start (runner.encoder_wont_start; a Mac's H.264 one refuses
+                   e.g. 5760×2560) -> that file again in software; Capabilities.hw_refused keeps (encoder, w, h)
+                   for the session so the next clips that size (and blue-screen pieces) match
     video.py       build(): (file, MediaInfo, Settings, Capabilities) -> ffmpeg args.  All video/audio presets live here;
                    preview_plan(): one PNG frame through the exact same steps (used by the Preview window)
     captions_worker.py  the separate low-priority process that runs captions.transcribe (multiprocessing "spawn",

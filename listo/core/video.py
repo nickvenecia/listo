@@ -25,6 +25,7 @@ class Plan:
     notes: list[str] = field(default_factory=list)
     burn: BurnPlan | None = None  # images for burn-ins; call cleanup() when ffmpeg is done
     shot: Shot | None = None  # when the first frame was shot, as written into the file
+    hw: tuple[str, int, int] | None = None  # the hardware encoder and picture size it uses, if any
 
     def cleanup(self) -> None:
         if self.burn:
@@ -392,6 +393,11 @@ def build(
     hw_enc = ""
     if p.hw_codec and s.hardware and not ten_bit_hdr:
         hw_enc = caps.hw.get(p.hw_codec, "")
+    enc_w, enc_h = (conform.width, conform.height) if conform is not None and conform.width else out_size
+    hw = (hw_enc, enc_w, enc_h) if hw_enc else None
+    if hw in caps.hw_refused:  # it wouldn't start for this size earlier (engine.Conversion.run)
+        hw_enc, hw = "", None
+        notes.append(f"Encoded in software: the hardware encoder won't take a {enc_w}×{enc_h} picture.")
 
     vargs: list[str] = []
     if p.key == "prores":
@@ -565,7 +571,7 @@ def build(
     if muxer in ("mov", "mp4") and start_tc:
         args += ["-timecode", start_tc]
     args += ["-map_metadata", "0", *mux_args(muxer, shot), "-f", muxer, out]
-    return Plan(args, muxer, notes, burn, shot)
+    return Plan(args, muxer, notes, burn, shot, hw)
 
 
 def _hw_rate(enc: str, info: MediaInfo, variant: str, size: tuple[int, int]) -> list[str]:
