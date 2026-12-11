@@ -168,6 +168,25 @@ def _pcm_for(info: MediaInfo, little_endian: bool = True) -> str:
     return f"pcm_s{width}{'le' if little_endian else 'be'}"
 
 
+def mono_pair(info: MediaInfo) -> bool:
+    """The first two sound tracks are one mono channel each, the way pro cameras record CH1 and CH2
+    (Sony FX6 / FX9, Canon C-series): where one track is kept, they become its left and right."""
+    a = info.audio
+    return len(a) >= 2 and a[0].channels == a[1].channels == 1 and a[0].sample_rate == a[1].sample_rate
+
+
+def _stereo(info: MediaInfo, then: list[str]) -> str:
+    """Filter graph: track 1 left, track 2 right, then the filters in `then`; out as [aout]."""
+    a, b = info.audio[0].index, info.audio[1].index
+    chain = ["join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR", *then]
+    return f"[0:{a}][0:{b}]{','.join(chain)}[aout]"
+
+
+def _pair_note(info: MediaInfo) -> str:
+    of = f" (of {len(info.audio)})" if len(info.audio) > 2 else ""
+    return f"Kept audio tracks 1 and 2{of} as left and right."
+
+
 def _input_args(src: str, trim: tuple[float, float] | None = None) -> list[str]:
     args = [
         "-hide_banner",
@@ -205,14 +224,22 @@ def _audio_only(
     fmt = AUDIO_BY_KEY[s.audio_format]
     if fmt.needs and not caps.has_encoder(fmt.needs):
         raise PlanError(f"This copy of ffmpeg can't write {fmt.title}.")
-    args = [*_input_args(src, trim), "-map", f"0:{info.audio[0].index}", "-vn", "-c:a", fmt.codec, *fmt.extra]
+    pair = mono_pair(info) and caps.has_filter("join")
+    args = _input_args(src, trim)
+    if pair:
+        args += ["-filter_complex", _stereo(info, []), "-map", "[aout]"]
+    else:
+        args += ["-map", f"0:{info.audio[0].index}"]
+    args += ["-vn", "-c:a", fmt.codec, *fmt.extra]
     if conform is not None:
         args += ["-ar", str(conform.sample_rate), "-ac", str(conform.channels)]
-    elif fmt.key in ("mp3", "aac") and info.audio[0].channels not in (1, 2):
+    elif not pair and fmt.key in ("mp3", "aac") and info.audio[0].channels not in (1, 2):
         args += ["-ac", "2"]
     args += ["-map_metadata", "0", "-f", fmt.muxer, out]
     notes = []
-    if len(info.audio) > 1:
+    if pair:
+        notes.append(_pair_note(info))
+    elif len(info.audio) > 1:
         notes.append("Only the first audio track was exported.")
     return Plan(args, fmt.muxer, notes)
 
@@ -270,8 +297,13 @@ def build(
     tracks = info.audio if (p.edit_format and s.keep_all_audio) else info.audio[:1]
     if p.key == "gif":
         tracks = []
-    for a in tracks:
-        args += ["-map", f"0:{a.index}"]
+    # Where one track is kept, a camera's CH1 and CH2 (two mono tracks) become its left and right.
+    pair = len(tracks) == 1 and p.key != "rewrap" and mono_pair(info) and caps.has_filter("join")
+    if pair:
+        args += ["-map", "[aout]"]  # (made in the filter graph below, with the other sound filters)
+    else:
+        for a in tracks:
+            args += ["-map", f"0:{a.index}"]
 
     # ---- rewrap: copy the picture untouched
     if p.key == "rewrap" and info.vcodec in ("vp8", "vp9", "av1"):
@@ -537,7 +569,12 @@ def build(
         af.append("asetpts=PTS-STARTPTS")  # keep in step with the picture (see above)
     if tracks and windows:
         af += tape.audio_filters(windows)
-    if af:
+    if pair:
+        if "-filter_complex" in args:  # the picture's graph: one graph for both
+            args[args.index("-filter_complex") + 1] += ";" + _stereo(info, af)
+        else:
+            args += ["-filter_complex", _stereo(info, af)]
+    elif af:
         args += ["-af", ",".join(af)]
     if conform is not None and not tracks and p.key != "gif":
         # A silent clip in a joined video still needs a sound track, or the parts won't line up.
@@ -559,10 +596,12 @@ def build(
             args += ["-c:a", "aac", "-b:a", "256k"]
         if conform is not None:
             args += ["-ar", str(conform.sample_rate), "-ac", str(conform.channels)]
-        elif not p.edit_format and tracks[0].channels != 2:
+        elif not p.edit_format and not pair and tracks[0].channels != 2:
             # Share formats: stereo plays everywhere (and Opus/AAC reject odd camera layouts).
             args += ["-ac", "2" if tracks[0].channels != 1 else "1"]
-        if len(info.audio) > len(tracks) and p.key != "gif":
+        if pair:
+            notes.append(_pair_note(info))
+        elif len(info.audio) > len(tracks) and p.key != "gif":
             notes.append(f"Kept the first of {len(info.audio)} audio tracks.")
     else:
         args += ["-an"]

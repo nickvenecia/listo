@@ -43,7 +43,7 @@ def conform_for(info: MediaInfo, s: Settings) -> video.Conform:
     """What every part must match: taken from the first clip."""
     sr = info.audio[0].sample_rate if info.audio and info.audio[0].sample_rate else 48000
     if s.video_preset == "audio":
-        ch = 1 if info.audio and info.audio[0].channels == 1 else 2
+        ch = 1 if info.audio and info.audio[0].channels == 1 and not video.mono_pair(info) else 2
         return video.Conform(sample_rate=sr, channels=ch)
     w, h = naming.output_size(info, s, "video")
     doubled = info.interlaced and s.deinterlace == "smooth"
