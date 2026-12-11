@@ -43,7 +43,9 @@ Reads MOV, MP4, MTS/M2TS, MXF, AVI, MKV, MOD/TOD, MPG, VOB, DV, WMV, FLV, 3GP, W
 - **Tidy up after, if you like**: turn on *Move Originals to the Trash* and each original goes to the Trash once its new file has passed its check (off by default; nothing is deleted for good).
 - **Your originals are never overwritten.** If a new file would land on top of the source (even `IMG_0001.MOV` → `IMG_0001.mov` on a Mac), it gets a number instead.
 - Interlaced footage is detected and deinterlaced, with a choice of smooth 59.94p or film-look 29.97p.
-- ProRes/DNxHR/Rewrap keep **every audio track** as uncompressed PCM at the source bit depth.
+- ProRes/DNxHR/Rewrap keep **every audio track** as uncompressed PCM at the source bit depth. Where one track is kept
+  (H.264, HEVC, WebM, Audio Only), a pro camera's **CH1 and CH2** (two mono tracks, as a Sony FX6 records them)
+  become **left and right**.
 - **Timecode** and the **recording date and time** are carried over: every video Listo makes stores when it was shot (camcorder .MOI dates included, with your time zone), so it travels with the file when you upload, email or copy it. File dates are kept too, including "Date Created" on Mac and Windows.
 - Clips without their own timecode (camcorders, phones) get **continuous timecode** that runs on from clip to clip like one tape (separate files or joined into one video), **restart at 00:00:00:00** each clip, or **match the record time** (the time of day it was shot). Burned in and stored in the file.
 - iPhone **HDR** (HLG/PQ) is tone-mapped for H.264, WebM and GIF so it doesn't look washed out, and kept as HDR for ProRes, HEVC and AV1.

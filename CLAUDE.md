@@ -18,6 +18,9 @@ The owner is a filmmaker (director/DP/editor/colorist), not a full-time develope
 listo/
   core/            Converting. No Qt imports.
     engine.py      Conversion: one file start→finish (plan path, temp file, run, rename, copy dates, verify)
+                   A hardware encoder that won't start (runner.encoder_wont_start; a Mac's H.264 one refuses
+                   e.g. 5760×2560) -> that file again in software; Capabilities.hw_refused keeps (encoder, w, h)
+                   for the session so the next clips that size (and blue-screen pieces) match
     video.py       build(): (file, MediaInfo, Settings, Capabilities) -> ffmpeg args.  All video/audio presets live here;
                    preview_plan(): one PNG frame through the exact same steps (used by the Preview window)
     captions_worker.py  the separate low-priority process that runs captions.transcribe (multiprocessing "spawn",
@@ -239,6 +242,10 @@ packaging/                mac entitlements, Windows Inno Setup script, Linux .de
   _put_order, _set_override / _put_override, trim_item / _put_trim. ⌘Z in a text box undoes the typing instead.
 - Taking files off the list goes through a menu or an alert (remove_selected names them; Clear All asks); never
   one click. The rows have no × button.
+- Camera sound: where one track is kept (share formats, Audio Only, edit formats with Keep Every Audio Track off;
+  never Rewrap), two mono tracks first (video.mono_pair: an FX6's CH1 / CH2) become left / right of one stereo
+  track: video._stereo, a join filter in -filter_complex ([aout]; added to the picture's graph when there is one, the
+  sound's -af filters go inside it), and no -ac. join.conform_for counts it as stereo.
 - Camera sidecars (probe.SIDECAR_EXTS) are never listed. JVC .MOI next to .MOD/.TOD is read in probe (read_moi):
   recording date -> info.created (naive wall time), aspect -> info.sar (JVC flags widescreen MOD as 4:3).
 - Burn-ins never use ffmpeg's drawtext (Homebrew's ffmpeg lacks it). With burn-ins the picture goes through -filter_complex,

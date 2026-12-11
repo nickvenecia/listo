@@ -83,6 +83,9 @@ class Capabilities:
     filters: set[str] = field(default_factory=set)
     hw: dict[str, str] = field(default_factory=dict)  # "h264"/"hevc" -> encoder name
     hw_checked: bool = False
+    # (encoder, width, height) a hardware encoder wouldn't start for this session (a Mac's H.264
+    # encoder refuses a desqueezed 5760×2560, say): those sizes are encoded in software instead.
+    hw_refused: set[tuple[str, int, int]] = field(default_factory=set)
 
     @property
     def ok(self) -> bool:

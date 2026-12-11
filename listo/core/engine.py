@@ -16,7 +16,7 @@ from listo.core.fileutil import copy_dates
 from listo.core.log import get_logger
 from listo.core.presets import Settings, transcript_only
 from listo.core.probe import MediaInfo, Shot, tc_add
-from listo.core.runner import Canceled, FFmpegFailed, FFmpegRun
+from listo.core.runner import Canceled, FFmpegFailed, FFmpegRun, encoder_wont_start
 from listo.core.tools import Capabilities
 
 log = get_logger(__name__)
@@ -253,17 +253,31 @@ class Conversion:
                     marks is None and self.target is None
                 ):  # a video of its own: PLAY at the start, STOP at the end
                     marks = tape.marks(self.s, self._length(), first=True, last=True)
-                plan = video.build(
-                    self.src, str(tmp), self.info, self.s, self.caps, self.trim, self.captions,
-                    conform, self.timecode, self.cut, marks,
-                )  # fmt: skip
+                for again in (False, True):
+                    plan = video.build(
+                        self.src, str(tmp), self.info, self.s, self.caps, self.trim, self.captions,
+                        conform, self.timecode, self.cut, marks,
+                    )  # fmt: skip
+                    cmd = [self.caps.ffmpeg, *plan.args]
+                    log.info("ffmpeg command: %s", shlex.join(cmd))
+                    self._ff = FFmpegRun(self.caps.ffmpeg, plan.args)
+                    if self._canceled:
+                        raise Canceled()
+                    try:
+                        self._ff.run(on_progress)
+                        break
+                    except FFmpegFailed as e:
+                        # A hardware encoder that won't start (too big a picture for it, or busy):
+                        # remember the size for this session and make this file in software.
+                        if again or plan.hw is None or not encoder_wont_start(e.log):
+                            raise
+                        self.caps.hw_refused.add(plan.hw)
+                        log.warning(
+                            "%s wouldn't start for %d×%d, converting in software instead. ffmpeg said:\n%s",
+                            *plan.hw, (e.log or "")[-1500:],
+                        )  # fmt: skip
+                        plan.cleanup()
                 notes += plan.notes
-                cmd = [self.caps.ffmpeg, *plan.args]
-                log.info("ffmpeg command: %s", shlex.join(cmd))
-                self._ff = FFmpegRun(self.caps.ffmpeg, plan.args)
-                if self._canceled:
-                    raise Canceled()
-                self._ff.run(on_progress)
             if not tmp.exists() or tmp.stat().st_size == 0:
                 raise FFmpegFailed("The output came out empty.", "")
             if self.blue and kind == "video":

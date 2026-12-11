@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.1
+- **Both camera channels make it into your share files.** Cameras like the Sony FX6 and FX9 and Canon's C-series record CH1 and CH2 as two separate mono tracks, and H.264, HEVC, WebM and Audio Only kept only CH1. Now CH1 is the left and CH2 the right of one stereo track, and the file's notes say so. ProRes and DNxHR still keep every track separate for your edit (Keep Every Audio Track)
+- **Very large videos convert on a Mac.** A Mac's H.264 hardware encoder won't take some very large pictures, like a Sony FX6 open-gate clip desqueezed to 5760 × 2560 at its original size, and the conversion failed. Now Listo makes that file in software instead (slower, at the quality you picked), says so in the file's notes, and goes straight to software for the rest of the batch at that size. The same goes for NVIDIA's encoder on Windows and Linux
+- **No more blaming the sound by mistake.** That failure said "This file's audio channel layout isn't supported", because cameras that record each channel as its own mono track always print a harmless note about channel layouts. Listo now only says that when the sound really is the problem, and says when it's the video encoder that wouldn't start
+
 ## 3.4.0
 - **A new look, from the FeatureSoup family.** Listo now looks like it was made alongside FeatureSoup, in FeatureSoup's own colors: cool graphite grays instead of warm charcoal, Convert To sitting flush with the window's edge, and your files on a card of softly striped rows, set on a work area with curved top corners. Light and dark both
 - **One clear main button.** Convert and the round + are now white on the dark look and near-black on the light one, so the thing to press next always stands out. Buttons, dropdowns and fields are soft fills with no outlines
