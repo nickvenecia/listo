@@ -56,6 +56,7 @@ def test_the_right_file_for_each_kind_of_install():
 def test_no_file_for_an_intel_mac_or_linux(monkeypatch):
     """Releases are only built for Apple Silicon Macs and Windows: older copies elsewhere say so."""
     monkeypatch.setattr(update, "_mac_is_arm", lambda: False)
+    monkeypatch.setattr(update.platform, "machine", lambda: "x86_64")  # the same answer on any test machine
     assert update.asset_name("mac-app", "x86_64") is None
     assert update.asset_name("linux") is None
     monkeypatch.setattr(update, "target", lambda _kind: Path("/somewhere/Listo.app"))
