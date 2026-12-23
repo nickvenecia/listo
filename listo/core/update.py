@@ -4,12 +4,12 @@ How it works
 - check(): asks GitHub's API for the latest release of REPO (a published release, not a draft or
   pre-release). Its tag (v2.3.0) is compared with listo.__version__.
 - install_kind(): how this copy of Listo was installed, which decides what to download:
-    mac-app            Listo.app (from the .dmg)                 -> the .dmg for this Mac's chip
+    mac-app            Listo.app (from the .dmg)                 -> the Apple Silicon .dmg (none for an Intel Mac)
     windows-installed  installed with Listo-windows-setup.exe    -> the setup .exe, run silently
     windows-portable   the portable .zip                         -> the .zip, swapped in place
-    appimage           Listo-linux-x64.AppImage                  -> the AppImage, swapped in place
-    linux-folder       the .tar.gz folder (install.sh)           -> the .tar.gz, swapped in place
+    linux              a Linux download from before 3.4.2        -> nothing: Linux isn't built anymore
     source             running from the code (python -m listo)   -> nothing: pull the code instead
+  Releases are only built for Apple Silicon Macs and Windows; asset_name() is None everywhere else.
 - download(): fetches the file into a temp folder, checks its size and its SHA-256 (GitHub
   publishes a digest for every release file).
 - prepare(): unpacks what needs unpacking and writes a small helper script that waits for Listo to
@@ -27,11 +27,8 @@ import os
 import platform
 import re
 import shlex
-import shutil
-import stat
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 import urllib.request
@@ -170,9 +167,7 @@ def install_kind() -> str:
         return "mac-app" if app_bundle() else "source"
     if sys.platform == "win32":
         return "windows-installed" if any(exe.parent.glob("unins*.exe")) else "windows-portable"
-    if os.environ.get("APPIMAGE"):
-        return "appimage"
-    return "linux-folder"
+    return "linux"
 
 
 def app_bundle() -> Path | None:
@@ -184,17 +179,16 @@ def app_bundle() -> Path | None:
 
 
 def asset_name(kind: str, machine: str | None = None) -> str | None:
-    """Which release file updates this kind of install (the names CI gives them)."""
+    """Which release file updates this kind of install (the names CI gives them); None when releases
+    have nothing for this computer (an Intel Mac, Linux, running from the code)."""
     machine = (machine or platform.machine()).lower()
     if kind == "mac-app":
         # A Listo built for Intel runs on Apple Silicon under Rosetta: ask the Mac what it really is.
         arm = machine in ("arm64", "aarch64") or _mac_is_arm()
-        return "Listo-mac-apple-silicon.dmg" if arm else "Listo-mac-intel.dmg"
+        return "Listo-mac-apple-silicon.dmg" if arm else None
     return {
         "windows-installed": "Listo-windows-setup.exe",
         "windows-portable": "Listo-windows-portable.zip",
-        "appimage": "Listo-linux-x64.AppImage",
-        "linux-folder": "Listo-linux-x64.tar.gz",
     }.get(kind)
 
 
@@ -211,20 +205,26 @@ def _mac_is_arm() -> bool:
 
 
 def target(kind: str) -> Path | None:
-    """What gets replaced: the .app, the program folder, or the AppImage file."""
+    """What gets replaced: the .app or the program folder."""
     if kind == "mac-app":
         return app_bundle()
-    if kind in ("windows-installed", "windows-portable", "linux-folder"):
+    if kind in ("windows-installed", "windows-portable"):
         return Path(sys.executable).resolve().parent
-    if kind == "appimage":
-        return Path(os.environ["APPIMAGE"])
     return None
+
+
+NOT_MADE_HERE = (
+    "New versions of Listo are made for Macs with Apple Silicon and for Windows only, so this computer can't "
+    "update. This copy keeps working as it is."
+)
 
 
 def can_update_here(kind: str) -> str:
     """'' if Listo can update itself; otherwise why not, in plain words."""
     if kind == "source":
         return "This copy of Listo runs from its code. Get the new version with GitHub Desktop (Fetch, then Pull)."
+    if asset_name(kind) is None:
+        return NOT_MADE_HERE
     t = target(kind)
     if t is None:
         return "Couldn't find where Listo is installed."
@@ -305,14 +305,6 @@ def prepare(kind: str, file: Path, pid: int | None = None) -> Plan:
                 f"open {_q(t)}",
             ],
         )
-    if kind == "appimage":
-        new = t.with_name(t.name + ".new")
-        shutil.copy2(file, new)
-        new.chmod(new.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        return _posix_script(work, pid, [f"mv -f {_q(new)} {_q(t)}", f"({_q(t)} >/dev/null 2>&1 &)"])
-    if kind == "linux-folder":
-        new = _unpack_tar(file, work)
-        return _posix_script(work, pid, [*_swap_lines(t, _q(new)), f"({_q(t / 'Listo')} >/dev/null 2>&1 &)"])
     raise ValueError("This copy of Listo can't update itself.")
 
 
@@ -383,16 +375,7 @@ def _unpack_zip(file: Path, work: Path) -> Path:
             p = (dest / m).resolve()
             if not p.is_relative_to(dest.resolve()):
                 raise ValueError("The update file looks wrong, so it wasn't used.")
-        z.extractall(dest)  # noqa: S202 — every path checked above
-    inner = dest / "Listo"
-    return inner if inner.is_dir() else dest
-
-
-def _unpack_tar(file: Path, work: Path) -> Path:
-    dest = work / "unpacked"
-    dest.mkdir(exist_ok=True)
-    with tarfile.open(file) as t:
-        t.extractall(dest, filter="data")
+        z.extractall(dest)  # every path checked above
     inner = dest / "Listo"
     return inner if inner.is_dir() else dest
 

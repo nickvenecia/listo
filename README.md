@@ -2,7 +2,7 @@
 
 <h1 align="center">listo.</h1>
 <p align="center"><b>Drop it in. Get it back edit-ready.</b><br>
-A batch converter for video, photos and audio, with nothing else to install. Runs on Mac, Windows and Linux.</p>
+A batch converter for video, photos and audio, with nothing else to install. Runs on Macs with Apple Silicon and on Windows.</p>
 
 ---
 
@@ -13,16 +13,13 @@ Click the one for your computer. These links always give you the newest version.
 | Your computer | Download |
 |---|---|
 | Mac with Apple Silicon (M1 and newer) | **[Listo for Mac (Apple Silicon)](https://github.com/nickvenecia/listo/releases/latest/download/Listo-mac-apple-silicon.dmg)** |
-| Intel Mac | **[Listo for Mac (Intel)](https://github.com/nickvenecia/listo/releases/latest/download/Listo-mac-intel.dmg)** |
 | Windows | **[Listo for Windows (installer)](https://github.com/nickvenecia/listo/releases/latest/download/Listo-windows-setup.exe)** · [portable .zip](https://github.com/nickvenecia/listo/releases/latest/download/Listo-windows-portable.zip) |
-| Linux | **[Listo for Linux (AppImage)](https://github.com/nickvenecia/listo/releases/latest/download/Listo-linux-x64.AppImage)** · [.tar.gz](https://github.com/nickvenecia/listo/releases/latest/download/Listo-linux-x64.tar.gz) |
 
 Not sure which Mac you have? Apple menu → About This Mac: "Chip: Apple M…" means Apple Silicon. Every version is on the **[Releases page](https://github.com/nickvenecia/listo/releases)**.
 
 **Installing:**
 - **Mac:** open the .dmg and drag Listo into Applications. The app isn't signed with a paid Apple developer account yet, so the first time macOS says it can't check it: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Only once.
 - **Windows:** run the installer (no admin needed). If SmartScreen pops up, click **More info → Run anyway**.
-- **Linux:** make the AppImage runnable (right-click → Properties → Allow executing, or `chmod +x`) and double-click it.
 
 ffmpeg and everything else comes bundled. There's no Homebrew, Python or terminal needed.
 
@@ -109,8 +106,8 @@ Build the app yourself: `pyinstaller listo.spec --noconfirm` → `dist/`.
 
 **Merging is releasing.** A pull request with a change people will notice also bumps `__version__` in
 `listo/__init__.py` (the last number for fixes, the middle one for a new feature) and writes its notes in
-`CHANGELOG.md` under that version. When it's merged, GitHub Actions builds the Mac (Apple Silicon and Intel),
-Windows and Linux versions, tests each one, tags the commit `vX.Y.Z` and publishes the Release with the downloads
+`CHANGELOG.md` under that version. When it's merged, GitHub Actions builds the Mac (Apple Silicon) and
+Windows versions, tests each one, tags the commit `vX.Y.Z` and publishes the Release with the downloads
 and the notes, all by itself. Nobody tags or releases by hand. Pull requests themselves never release.
 
 ### Optional: signing the Mac app

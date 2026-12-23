@@ -140,8 +140,8 @@ class UpdateDialog(QDialog):
             self.btn_go.setText("Download")
             self.btn_go.clicked.disconnect()
             self.btn_go.clicked.connect(lambda: (open_url(release.page), self.accept()))
-            if self.kind == "source":
-                self.btn_go.hide()
+            if self.kind == "source" or update.asset_name(self.kind) is None:
+                self.btn_go.hide()  # nothing to download for this computer
 
     def look_changed(self) -> None:
         self.notes.recolor()

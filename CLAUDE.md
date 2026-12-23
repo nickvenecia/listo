@@ -1,6 +1,6 @@
 # Listo: notes for working on the code
 
-Cross-platform (macOS / Windows / Linux) batch converter for video, photos and audio.
+Batch converter (released for Apple Silicon Macs and Windows; also runs from source on Linux) for video, photos and audio.
 Python 3.12 + PySide6 (Qt Widgets) UI, ffmpeg/ffprobe for video and audio, Pillow + pillow-heif + rawpy for photos.
 Shipped as a PyInstaller app with ffmpeg bundled; GitHub Actions builds the downloads.
 The owner is a filmmaker (director/DP/editor/colorist), not a full-time developer. Explain changes in plain words.
@@ -57,7 +57,7 @@ listo/
     console.py     Debug console: opens the system terminal following the log files live (Mac .command file,
                    Windows PowerShell, Linux terminal); turns on DEBUG logging for the session
     update.py      Updates: check() GitHub's latest release of REPO, install_kind() (mac-app / windows-installed /
-                   windows-portable / appimage / linux-folder / source), download() (size + SHA-256 from GitHub's
+                   windows-portable / linux / source; asset_name() is None for an Intel Mac or Linux), download() (size + SHA-256 from GitHub's
                    digest), prepare() writes a helper script that waits for Listo to quit, swaps the new version in
                    and reopens it; run() starts it detached; whats_new(notes) -> ("heading" | "item" | "text", words)
                    blocks without the download table or what GitHub adds (credits, Full Changelog)
@@ -131,8 +131,9 @@ scripts/make_icon.py      draws listo/assets/icon.png ("l." on the dark tile, th
 scripts/fetch_ffmpeg.py   downloads static ffmpeg for the current OS into vendor/ffmpeg (gitignored)
 scripts/release_notes.py  a Release's text: "## What's New" (this version's CHANGELOG entries), then the download table
 listo.spec                PyInstaller recipe
-packaging/                mac entitlements, Windows Inno Setup script, Linux .desktop + install.sh + build_appimage.sh
-.github/workflows/build.yml  lint (+ "is this a release?"), build + test + smoke-test on 4 runners, release (see Releasing)
+packaging/                mac entitlements, Windows Inno Setup script
+.github/workflows/build.yml  lint (+ "is this a release?"), build + test + smoke-test on 2 runners (Apple Silicon Mac,
+                             Windows; build files kept 7 days), release (see Releasing)
 .github/dependabot.yml       weekly pip and Actions updates; SECURITY.md: how to report, what's protected
 ```
 
@@ -337,8 +338,8 @@ pyinstaller listo.spec --noconfirm     # build the app into dist/
   Nobody tags or releases by hand; a tag pushed by hand still works, but only if it matches `__version__`.
   A failed release job can simply be re-run (the tag already on that commit is reused).
 - A number that has been released is never used again.
-- CI attaches: Listo-mac-apple-silicon.dmg, Listo-mac-intel.dmg, Listo-windows-setup.exe, Listo-windows-portable.zip,
-Listo-linux-x64.AppImage, Listo-linux-x64.tar.gz. **These names are a contract**: the README's download links
+- CI attaches: Listo-mac-apple-silicon.dmg, Listo-windows-setup.exe, Listo-windows-portable.zip (Intel Mac and Linux
+stopped at 3.4.1). **These names are a contract**: the README's download links
 (releases/latest/download/<name>) and the in-app updater (update.asset_name) both depend on them, and the repo
 must stay public (private releases need a sign-in). update.REPO = "nickvenecia/listo".
 

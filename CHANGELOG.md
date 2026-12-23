@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.4.2
+- **Listo is now made for Macs with Apple Silicon (M1 and newer) and for Windows.** The Intel Mac and Linux downloads have stopped; 3.4.1 is the last version for them, and it keeps working as it is. On those computers, Check for Updates now says so instead of offering a download that isn't there
+
 ## 3.4.1
 - **Both camera channels make it into your share files.** Cameras like the Sony FX6 and FX9 and Canon's C-series record CH1 and CH2 as two separate mono tracks, and H.264, HEVC, WebM and Audio Only kept only CH1. Now CH1 is the left and CH2 the right of one stereo track, and the file's notes say so. ProRes and DNxHR still keep every track separate for your edit (Keep Every Audio Track)
 - **Very large videos convert on a Mac.** A Mac's H.264 hardware encoder won't take some very large pictures, like a Sony FX6 open-gate clip desqueezed to 5760 × 2560 at its original size, and the conversion failed. Now Listo makes that file in software instead (slower, at the quality you picked), says so in the file's notes, and goes straight to software for the rest of the batch at that size. The same goes for NVIDIA's encoder on Windows and Linux

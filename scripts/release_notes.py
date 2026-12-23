@@ -17,11 +17,8 @@ DOWNLOADS = """## Download
 | Your computer | File |
 |---|---|
 | Mac with Apple Silicon (M1 and newer) | `Listo-mac-apple-silicon.dmg` |
-| Intel Mac | `Listo-mac-intel.dmg` |
 | Windows (installer) | `Listo-windows-setup.exe` |
 | Windows (no install) | `Listo-windows-portable.zip` |
-| Linux (one file, double-click to run) | `Listo-linux-x64.AppImage` |
-| Linux (folder + install script) | `Listo-linux-x64.tar.gz` |
 
 Everything Listo needs (including ffmpeg) is inside, nothing else to install.
 **First launch on Mac:** if macOS says it can't check the app, open **System Settings → Privacy & Security** and click **Open Anyway**.

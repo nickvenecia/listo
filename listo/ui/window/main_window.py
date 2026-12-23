@@ -973,8 +973,11 @@ class MainWindow(QMainWindow):
     def _auto_check_updates(self) -> None:
         """Every launch, quietly, just after the window is up: if there's a newer Listo, the update window
         says so (and an Update button stays in the toolbar). Not when running from the code (that's
-        updated with git) or when switched off in Settings."""
-        if self._shut_down() or update.install_kind() == "source" or os.environ.get("LISTO_NO_UPDATE_CHECK"):
+        updated with git), on a computer releases aren't made for (an Intel Mac, Linux: Check for Updates
+        still says why), or when switched off in Settings."""
+        if self._shut_down() or update.asset_name(update.install_kind()) is None:
+            return
+        if os.environ.get("LISTO_NO_UPDATE_CHECK"):
             return
         if not self.auto_update():
             return
