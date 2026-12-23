@@ -268,6 +268,9 @@ jobs:
           name: Listo-${{ matrix.name }}
           path: out/*
           if-no-files-found: error
+          # the release job picks these up within the same run, and a Release keeps its own downloads for good,
+          # so a week is plenty (GitHub's default of 90 days kept ~34 GB of old builds around)
+          retention-days: 7
 
   release:
     # only a push (to main, or a matching tag) whose version has no release yet; never a pull request
